@@ -158,5 +158,8 @@
     "hooks": {
       "pre-commit": "lint-staged"
     }
+  },
+  "patchedDependencies": {
+    "@defuse-protocol/internal-utils@0.30.0": "patches/@defuse-protocol%2Finternal-utils@0.30.0.patch"
   }
 }

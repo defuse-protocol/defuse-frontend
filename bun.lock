@@ -129,6 +129,9 @@
       },
     },
   },
+  "patchedDependencies": {
+    "@defuse-protocol/internal-utils@0.30.0": "patches/@defuse-protocol%2Finternal-utils@0.30.0.patch",
+  },
   "overrides": {
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
