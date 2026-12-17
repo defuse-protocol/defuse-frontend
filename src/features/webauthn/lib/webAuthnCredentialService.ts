@@ -5,9 +5,10 @@ import {
 import { type WebauthnCredential, getRelayingPartyId } from "./webauthnService"
 
 export async function getCredential(
-  rawId: string
+  rawId: string,
+  signal?: AbortSignal
 ): Promise<WebauthnCredential> {
-  const response = await getWebauthnCredential(rawId)
+  const response = await getWebauthnCredential(rawId, signal)
   return { rawId, publicKey: response.public_key, hostname: response.hostname }
 }
 

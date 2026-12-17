@@ -15,13 +15,15 @@ export type WebauthnCredential = {
   hostname?: string
 }
 
-export async function signIn(): Promise<string> {
+export async function signIn(signal?: AbortSignal): Promise<string> {
   const currentRpId = getRelayingPartyId()
   const rpIdsToTry = getSignInRpIds(currentRpId)
 
   for (const rpId of rpIdsToTry) {
+    signal?.throwIfAborted()
     try {
       const assertion = await navigator.credentials.get({
+        signal,
         publicKey: {
           rpId,
           challenge: new Uint8Array(32),
@@ -29,6 +31,7 @@ export async function signIn(): Promise<string> {
           timeout: 60000,
         },
       })
+      signal?.throwIfAborted()
 
       /**
        * Some providers may return a plain object (e.g. 1Password),
@@ -44,6 +47,7 @@ export async function signIn(): Promise<string> {
 
       return base58.encode(new Uint8Array(credential.rawId))
     } catch (error) {
+      signal?.throwIfAborted()
       // If user explicitly cancelled, don't try other rpIds
       if (error instanceof DOMException && error.name === "AbortError") {
         throw error

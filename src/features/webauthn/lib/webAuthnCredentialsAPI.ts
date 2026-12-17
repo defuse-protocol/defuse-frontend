@@ -27,8 +27,16 @@ export async function createWebauthnCredential(credential: WebauthnCredential) {
   return response.json() as Promise<CreateCredentialResponse>
 }
 
-export async function getWebauthnCredential(rawId: string) {
-  const response = await fetch(`${BASE_URL}/api/webauthn_credentials/${rawId}`)
+export async function getWebauthnCredential(
+  rawId: string,
+  signal?: AbortSignal
+) {
+  const response = await fetch(
+    `${BASE_URL}/api/webauthn_credentials/${rawId}`,
+    {
+      signal,
+    }
+  )
 
   if (!response.ok) {
     const error = (await response.json()) as ErrorResponse

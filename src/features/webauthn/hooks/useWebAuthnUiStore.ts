@@ -19,14 +19,20 @@ type Actions = {
   clearError: () => void
 }
 
-export const useWebAuthnUIStore = create<State & Actions>()((set, _get) => ({
+let signInController: AbortController | undefined
+
+export const useWebAuthnUIStore = create<State & Actions>()((set) => ({
   isOpen: false,
   isCreating: false,
   isSigningIn: false,
   error: null,
 
   open: () => set({ isOpen: true, error: null }),
-  close: () => set({ isOpen: false, error: null }),
+  close: () => {
+    signInController?.abort()
+    signInController = undefined
+    set({ isOpen: false, isSigningIn: false, error: null })
+  },
   clearError: () => set({ error: null }),
 
   createNew: async (passkeyName) => {
@@ -43,15 +49,28 @@ export const useWebAuthnUIStore = create<State & Actions>()((set, _get) => ({
   },
 
   signIn: async () => {
+    if (signInController != null) {
+      return
+    }
+
+    const controller = new AbortController()
+    signInController = controller
     set({ isSigningIn: true, error: null })
     try {
-      await useWebAuthnStore.getState().signIn()
-      set({ isOpen: false })
+      await useWebAuthnStore.getState().signIn(controller.signal)
+      if (!controller.signal.aborted) {
+        set({ isOpen: false })
+      }
     } catch (error) {
-      logger.error(error)
-      set({ error: toError(error).message })
+      if (!controller.signal.aborted) {
+        logger.error(error)
+        set({ error: toError(error).message })
+      }
     } finally {
-      set({ isSigningIn: false })
+      if (signInController === controller) {
+        signInController = undefined
+        set({ isSigningIn: false })
+      }
     }
   },
 }))

@@ -13,9 +13,9 @@ import {
 import { createWebAuthnStore } from "../lib/createWebAuthnStore"
 
 export const useWebAuthnStore = createWebAuthnStore({
-  async signIn() {
-    const rawId = await signIn()
-    return getCredential(rawId)
+  async signIn(signal) {
+    const rawId = await signIn(signal)
+    return getCredential(rawId, signal)
   },
   async createNew(passkeyName) {
     const credential = await createNew(passkeyName)
