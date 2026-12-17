@@ -1,0 +1,65 @@
+diff --git a/dist/utils/webAuthn.cjs b/dist/utils/webAuthn.cjs
+index 1897ddf94f91253578054031e60c3ea6382ddcb1..15d9c2c59800ef3021a9d7c51d645a4954393f57 100644
+--- a/dist/utils/webAuthn.cjs
++++ b/dist/utils/webAuthn.cjs
+@@ -1,8 +1,7 @@
+ const require_rolldown_runtime = require('../_virtual/rolldown_runtime.cjs');
+ const require_uint8Array = require('./uint8Array.cjs');
+ let _scure_base = require("@scure/base");
+-let _peculiar_asn1_ecc = require("@peculiar/asn1-ecc");
+-let _peculiar_asn1_schema = require("@peculiar/asn1-schema");
++let _noble_curves_p256 = require("@noble/curves/p256");
+ require("tweetnacl");
+ 
+ //#region src/utils/webAuthn.ts
+@@ -50,17 +49,7 @@ function extractRawSignature(attestationSignature_, curveType) {
+ 	const attestationSignature = new Uint8Array(attestationSignature_);
+ 	switch (curveType) {
+ 		case "ed25519": return attestationSignature;
+-		case "p256": {
+-			const parsedSignature = _peculiar_asn1_schema.AsnParser.parse(attestationSignature, _peculiar_asn1_ecc.ECDSASigValue);
+-			let rBytes = new Uint8Array(parsedSignature.r);
+-			let sBytes = new Uint8Array(parsedSignature.s);
+-			if (shouldRemoveLeadingZero(rBytes)) rBytes = rBytes.slice(1);
+-			if (shouldRemoveLeadingZero(sBytes)) sBytes = sBytes.slice(1);
+-			sBytes = normalizeSignatureS(sBytes);
+-			rBytes = padToLength(rBytes, 32);
+-			sBytes = padToLength(sBytes, 32);
+-			return require_uint8Array.concatUint8Arrays([rBytes, sBytes]);
+-		}
++		case "p256": return _noble_curves_p256.p256.Signature.fromDER(attestationSignature).normalizeS().toCompactRawBytes();
+ 		default: throw new Error(`Unsupported curve type ${curveType}`);
+ 	}
+ }
+diff --git a/dist/utils/webAuthn.js b/dist/utils/webAuthn.js
+index 5879a440a2ea493bd9496540b1a4df7d4ab3d520..c5493576019f7353be57d5368f4c358d2b5c4a8c 100644
+--- a/dist/utils/webAuthn.js
++++ b/dist/utils/webAuthn.js
+@@ -1,7 +1,6 @@
+ import { concatUint8Arrays } from "./uint8Array.js";
+ import { base58, base64urlnopad, hex } from "@scure/base";
+-import { ECDSASigValue } from "@peculiar/asn1-ecc";
+-import { AsnParser } from "@peculiar/asn1-schema";
++import { p256 } from "@noble/curves/p256";
+ import "tweetnacl";
+ 
+ //#region src/utils/webAuthn.ts
+@@ -49,17 +48,7 @@ function extractRawSignature(attestationSignature_, curveType) {
+ 	const attestationSignature = new Uint8Array(attestationSignature_);
+ 	switch (curveType) {
+ 		case "ed25519": return attestationSignature;
+-		case "p256": {
+-			const parsedSignature = AsnParser.parse(attestationSignature, ECDSASigValue);
+-			let rBytes = new Uint8Array(parsedSignature.r);
+-			let sBytes = new Uint8Array(parsedSignature.s);
+-			if (shouldRemoveLeadingZero(rBytes)) rBytes = rBytes.slice(1);
+-			if (shouldRemoveLeadingZero(sBytes)) sBytes = sBytes.slice(1);
+-			sBytes = normalizeSignatureS(sBytes);
+-			rBytes = padToLength(rBytes, 32);
+-			sBytes = padToLength(sBytes, 32);
+-			return concatUint8Arrays([rBytes, sBytes]);
+-		}
++		case "p256": return p256.Signature.fromDER(attestationSignature).normalizeS().toCompactRawBytes();
+ 		default: throw new Error(`Unsupported curve type ${curveType}`);
+ 	}
+ }

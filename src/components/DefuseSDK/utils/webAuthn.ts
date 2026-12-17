@@ -1,5 +1,4 @@
-import { ECDSASigValue } from "@peculiar/asn1-ecc"
-import { AsnParser } from "@peculiar/asn1-schema"
+import { p256 } from "@noble/curves/p256"
 import { base58, hex } from "@scure/base"
 import { base64urlnopad } from "@scure/base"
 import { logger } from "@src/utils/logger"
@@ -196,53 +195,15 @@ export function extractRawSignature(
       // https://www.w3.org/TR/webauthn-3/#sctn-signature-attestation-types
       // For COSEAlgorithmIdentifier -7 (ES256) and other ECDSA-based algorithms,
       // the signature value MUST be encoded as an ASN.1 DER Ecdsa-Sig-Value.
-      const parsedSignature = AsnParser.parse(
-        attestationSignature,
-        ECDSASigValue
-      )
-      let rBytes: Uint8Array = new Uint8Array(parsedSignature.r)
-      let sBytes: Uint8Array = new Uint8Array(parsedSignature.s)
-
-      if (shouldRemoveLeadingZero(rBytes)) {
-        rBytes = rBytes.slice(1)
-      }
-      if (shouldRemoveLeadingZero(sBytes)) {
-        sBytes = sBytes.slice(1)
-      }
-
-      sBytes = normalizeSignatureS(sBytes)
-
-      // Left-pad r and s to 32 bytes each (P-256 fixed-width format).
-      // DER encoding strips leading zeros, so after parsing the components
-      // may be shorter than 32 bytes (~0.4% chance per component).
-      rBytes = padToLength(rBytes, 32)
-      sBytes = padToLength(sBytes, 32)
-
-      return concatUint8Arrays([rBytes, sBytes])
+      return p256.Signature.fromDER(attestationSignature)
+        .normalizeS()
+        .toCompactRawBytes()
     }
 
     default:
       curveType satisfies never
       throw new Error(`Unsupported curve type ${curveType}`)
   }
-}
-
-/**
- * Specific for DER encoding of ECDSA signature.
- * Shouldn't be used for other purposes.
- */
-function shouldRemoveLeadingZero(bytes: Uint8Array): boolean {
-  // biome-ignore lint/style/noNonNullAssertion: trust me bro
-  return bytes[0] === 0x0 && (bytes[1]! & (1 << 7)) !== 0
-}
-
-function padToLength(bytes: Uint8Array, length: number): Uint8Array {
-  if (bytes.length >= length) {
-    return bytes
-  }
-  const padded = new Uint8Array(length)
-  padded.set(bytes, length - bytes.length)
-  return padded
 }
 
 /**
