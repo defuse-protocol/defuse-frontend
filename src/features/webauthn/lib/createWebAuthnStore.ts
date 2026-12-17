@@ -11,7 +11,7 @@ type State<T> = {
 type Actions<T, P, C> = {
   setCredential: (passkey: T) => void
   signOut: () => void
-  signIn: () => Promise<T>
+  signIn: (signal?: AbortSignal) => Promise<T>
   createNew: (passkeyName: string) => Promise<T>
   signMessage: (challenge: C) => Promise<P>
 }
@@ -19,7 +19,7 @@ type Actions<T, P, C> = {
 type Store<T, P, C> = State<T> & Actions<T, P, C>
 
 type PasskeyService<T, P, C> = {
-  signIn: () => Promise<T>
+  signIn: (signal?: AbortSignal) => Promise<T>
   createNew: (passkeyName: string) => Promise<T>
   signMessage: (challenge: C, credential: T) => Promise<P>
 }
@@ -39,7 +39,8 @@ export const createWebAuthnStore = <T, P, C>(
 
         signOut: () => set({ credential: undefined }),
 
-        signIn: async () => {
+        signIn: async (signal) => {
+          signal?.throwIfAborted()
           if (get().credential != null) {
             throw new Error("Already authenticated")
           }
@@ -48,14 +49,20 @@ export const createWebAuthnStore = <T, P, C>(
             throw new Error("Authentication already in progress")
           }
 
+          const resetStatus = () => set({ status: "idle" })
+          signal?.addEventListener("abort", resetStatus, { once: true })
           set({ status: "signing-in" })
 
           try {
-            const credential = await service.signIn()
+            const credential = await service.signIn(signal)
+            signal?.throwIfAborted()
             set({ credential })
             return credential
           } finally {
-            set({ status: "idle" })
+            signal?.removeEventListener("abort", resetStatus)
+            if (!signal?.aborted) {
+              resetStatus()
+            }
           }
         },
 
