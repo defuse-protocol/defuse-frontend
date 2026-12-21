@@ -27,7 +27,7 @@ export function chainTxExplorer(blockchain: SupportedChainName): string | null {
     case "xrpledger":
       return "https://livenet.xrpl.org/transactions/"
     case "zcash":
-      return "https://3xpl.com/zcash/transaction/"
+      return "https://zecblock.com/tx/"
     case "gnosis":
       return "https://gnosisscan.io/tx/"
     case "berachain":
